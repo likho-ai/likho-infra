@@ -17,7 +17,12 @@ Docker Desktop must be running.
 .\stack.ps1 smoke      # 20 checks that prove it works
 .\stack.ps1 ps         # state and memory use
 .\stack.ps1 down       # stop, keep the data
+.\stack.ps1 backup     # PostgreSQL and MongoDB into a dated folder, the last 14 days kept
 ```
+
+`backup` writes to `LIKHO_BACKUP_DIR`, or `likho-data\backups` next to the repositories' folder.
+A disk that fails takes its backups with it: point `LIKHO_BACKUP_DIR` at another disk or a synced
+folder, and run it daily with Task Scheduler. How to restore is at the top of `scripts/backup.ps1`.
 
 On Linux or macOS: `bash scripts/up.sh` and `bash scripts/smoke.sh`.
 

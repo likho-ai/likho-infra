@@ -9,9 +9,10 @@
     .\stack.ps1 down      stop everything, keep the data
     .\stack.ps1 reset     stop everything and DELETE the data (asks first)
     .\stack.ps1 doctor    check Docker, ports and tools
+    .\stack.ps1 backup    PostgreSQL and MongoDB into a dated folder (scripts/backup.ps1)
 #>
 param(
-  [Parameter(Position = 0)][ValidateSet('up', 'obs', 'smoke', 'ps', 'logs', 'down', 'reset', 'doctor')][string]$Command = 'ps',
+  [Parameter(Position = 0)][ValidateSet('up', 'obs', 'smoke', 'ps', 'logs', 'down', 'reset', 'doctor', 'backup')][string]$Command = 'ps',
   [Parameter(Position = 1)][string]$Service = ''
 )
 # Docker writes its progress to stderr. With 'Stop', Windows PowerShell turns that into an error as soon
@@ -51,5 +52,6 @@ switch ($Command) {
     if ($answer -ceq 'DELETE') { docker compose --profile infra --profile obs --profile init down --volumes } else { 'Nothing deleted.' }
   }
   'doctor' { & "$PSScriptRoot\scripts\doctor.ps1" }
+  'backup' { & "$PSScriptRoot\scripts\backup.ps1" }
 }
 exit $LASTEXITCODE
