@@ -32,7 +32,7 @@ services:
   postgres:
     <<: *infra
     image: postgres:17.11-alpine
-    ports: ["${POSTGRES_PORT:-5433}:5432"]
+    ports: ["127.0.0.1:${POSTGRES_PORT:-5433}:5432"]
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-likho-dev}
     volumes:
@@ -48,7 +48,7 @@ services:
   mongo:
     <<: *infra
     image: mongo:8.0.32
-    ports: ["${MONGO_PORT:-27017}:27017"]
+    ports: ["127.0.0.1:${MONGO_PORT:-27017}:27017"]
     command: ["--wiredTigerCacheSizeGB", "0.25"]
     volumes:
       - mongo:/data/db
@@ -62,7 +62,7 @@ services:
   redis:
     <<: *infra
     image: redis:8.10.2-alpine
-    ports: ["${REDIS_PORT:-6380}:6379"]
+    ports: ["127.0.0.1:${REDIS_PORT:-6380}:6379"]
     command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "96mb", "--maxmemory-policy", "allkeys-lru"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -74,7 +74,7 @@ services:
   nats:
     <<: *infra
     image: nats:2.14.7-alpine
-    ports: ["${NATS_PORT:-4222}:4222", "${NATS_MONITOR_PORT:-8222}:8222"]
+    ports: ["127.0.0.1:${NATS_PORT:-4222}:4222", "127.0.0.1:${NATS_MONITOR_PORT:-8222}:8222"]
     command: ["-js", "-sd", "/data", "-m", "8222", "-n", "likho-dev"]
     volumes:
       - nats:/data
@@ -88,7 +88,7 @@ services:
   objectstore:
     <<: *infra
     image: chrislusf/seaweedfs:4.48
-    ports: ["${S3_PORT:-9000}:8333"]
+    ports: ["127.0.0.1:${S3_PORT:-9000}:8333"]
     command: ["server", "-dir=/data", "-s3", "-s3.port=8333", "-s3.config=/etc/seaweedfs/s3.json", "-volume.max=100", "-master.volumeSizeLimitMB=256"]
     volumes:
       - objects:/data
@@ -104,7 +104,7 @@ services:
   meilisearch:
     <<: *infra
     image: getmeili/meilisearch:v1.54.2
-    ports: ["${MEILI_PORT:-7700}:7700"]
+    ports: ["127.0.0.1:${MEILI_PORT:-7700}:7700"]
     environment:
       MEILI_ENV: development
       MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:-likho-dev-master-key}
@@ -124,7 +124,7 @@ services:
   clickhouse:
     <<: *infra
     image: clickhouse/clickhouse-server:25.8-alpine
-    ports: ["${CLICKHOUSE_PORT:-8123}:8123", "${CLICKHOUSE_NATIVE_PORT:-9100}:9000"]
+    ports: ["127.0.0.1:${CLICKHOUSE_PORT:-8123}:8123", "127.0.0.1:${CLICKHOUSE_NATIVE_PORT:-9100}:9000"]
     environment:
       CLICKHOUSE_USER: likho_analytics
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-likho_analytics}
@@ -175,7 +175,7 @@ services:
   otel-lgtm:
     profiles: [obs, platform]
     image: grafana/otel-lgtm:0.34.0
-    ports: ["${GRAFANA_PORT:-3000}:3000", "4317:4317", "4318:4318"]
+    ports: ["127.0.0.1:${GRAFANA_PORT:-3000}:3000", "127.0.0.1:4317:4317", "127.0.0.1:4318:4318"]
     networks: [likho]
     restart: unless-stopped
     mem_limit: 1200m

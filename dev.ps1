@@ -100,6 +100,7 @@ $($p.Run)
         $title = "Likho - $($p.Name)"
         $temp = Join-Path $toolsRoot 'logs\temp'
         New-Item -ItemType Directory -Force $temp | Out-Null
+        New-Item -ItemType Directory -Force (Split-Path -Parent $pidFile) | Out-Null
         $script = "`$Host.UI.RawUI.WindowTitle = '$title'; Set-Location -LiteralPath '$dir'; Set-ExecutionPolicy -Scope Process Bypass -Force; . '$toolsRoot\env.ps1'; `$env:TEMP = '$temp'; `$env:TMP = `$env:TEMP; $($p.Run)"
         $window = Start-Process powershell -ArgumentList '-NoExit', '-Command', $script -PassThru
         Add-Content -Path $pidFile -Value $window.Id
@@ -107,7 +108,7 @@ $($p.Run)
       }
       if ($p.Name -eq 'likho-transcription') {
         # Give it a head start so search finds it.
-        for ($i = 0; $i -lt 40 -and -not (Test-Port 5020); $i++) { Start-Sleep 2 }
+        for ($i = 0; $i -lt 40 -and -not (Test-Port 4020); $i++) { Start-Sleep 2 }
       }
     }
     ''
