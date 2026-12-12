@@ -47,7 +47,7 @@ services:
 
   mongo:
     <<: *infra
-    image: mongo:8.0.32
+    image: mongo:8.0.40
     ports: ["127.0.0.1:${MONGO_PORT:-27017}:27017"]
     command: ["--wiredTigerCacheSizeGB", "0.25"]
     volumes:
