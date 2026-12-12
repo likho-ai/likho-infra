@@ -17,7 +17,8 @@ param(
 )
 
 $root = Split-Path -Parent $PSScriptRoot
-$pnpm = 'npx pnpm@10.34.6'
+$toolsRoot = Join-Path (Split-Path -Parent $root) 'likho-tools'
+$pnpm = 'pnpm'
 
 # Order matters for the first start: likho-transcription before likho-search (search reads transcripts).
 $parts = @(
@@ -42,7 +43,7 @@ function Test-Port([int]$Port) {
   [bool](Get-NetTCPConnection -State Listen -LocalPort $Port -ErrorAction SilentlyContinue)
 }
 
-$pidFile = Join-Path $env:TEMP 'likho-dev-windows.txt'
+$pidFile = Join-Path (Join-Path $toolsRoot 'logs\dev') 'likho-dev-windows.txt'
 
 switch ($Command) {
   'status' {
@@ -70,24 +71,44 @@ switch ($Command) {
       $dir = Join-Path $root $p.Dir
       if (-not (Test-Path $dir)) { Write-Warning "$($p.Dir) is not cloned next to likho-infra; skipped"; continue }
       if ($Background) {
-        # Through Windows' process service, so the part outlives the session that started it.
-        $logs = Join-Path $env:TEMP 'likho-logs'
+        # Each child loads the D: environment after changing to its repo. This keeps pnpm, uv,
+        # Python environments, caches, and temp files on D: even when Windows starts it detached.
+        $logs = Join-Path $toolsRoot 'logs\dev'
+        $runners = Join-Path $toolsRoot 'run\dev'
         New-Item -ItemType Directory -Force $logs | Out-Null
+        New-Item -ItemType Directory -Force $runners | Out-Null
         $log = Join-Path $logs "$($p.Name).log"
-        $line = "powershell -NoProfile -WindowStyle Hidden -Command `"$($p.Run) *> '$log'`""
-        $made = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $line; CurrentDirectory = $dir }
-        Add-Content -Path $pidFile -Value $made.ProcessId
+        $runner = Join-Path $runners "$($p.Name).ps1"
+        $child = @"
+`$ErrorActionPreference = 'Continue'
+Set-Location -LiteralPath '$dir'
+Set-ExecutionPolicy -Scope Process Bypass -Force
+. '$toolsRoot\env.ps1'
+`$env:TEMP = Join-Path '$toolsRoot' 'logs\temp'
+`$env:TMP = `$env:TEMP
+New-Item -ItemType Directory -Force `$env:TEMP | Out-Null
+& {
+$($p.Run)
+} *>&1 | Out-File -FilePath '$log' -Append -Encoding utf8
+"@
+        Set-Content -LiteralPath $runner -Value $child -Encoding utf8
+        $line = "-NoProfile -ExecutionPolicy Bypass -File `"$runner`""
+        $process = Start-Process -FilePath 'powershell.exe' -ArgumentList $line -WindowStyle Hidden -PassThru
+        Add-Content -Path $pidFile -Value $process.Id
         "{0,-24} starting in the background (log: $log)" -f $p.Name
       } else {
         $title = "Likho - $($p.Name)"
-        $script = "`$Host.UI.RawUI.WindowTitle = '$title'; Set-Location '$dir'; $($p.Run)"
+        $temp = Join-Path $toolsRoot 'logs\temp'
+        New-Item -ItemType Directory -Force $temp | Out-Null
+        New-Item -ItemType Directory -Force (Split-Path -Parent $pidFile) | Out-Null
+        $script = "`$Host.UI.RawUI.WindowTitle = '$title'; Set-Location -LiteralPath '$dir'; Set-ExecutionPolicy -Scope Process Bypass -Force; . '$toolsRoot\env.ps1'; `$env:TEMP = '$temp'; `$env:TMP = `$env:TEMP; $($p.Run)"
         $window = Start-Process powershell -ArgumentList '-NoExit', '-Command', $script -PassThru
         Add-Content -Path $pidFile -Value $window.Id
         "{0,-24} starting in its own window" -f $p.Name
       }
       if ($p.Name -eq 'likho-transcription') {
         # Give it a head start so search finds it.
-        for ($i = 0; $i -lt 40 -and -not (Test-Port 5020); $i++) { Start-Sleep 2 }
+        for ($i = 0; $i -lt 40 -and -not (Test-Port 4020); $i++) { Start-Sleep 2 }
       }
     }
     ''
